@@ -95,7 +95,20 @@
     <div class="kicker">Sealed bids for freelance work</div>
     <h1>Nobody sees your price. <em>The best price still wins.</em></h1>
     <p class="lede">Post a job with a budget only you can read. Freelancers bid under encryption, so nobody can undercut by a dollar or price against your ceiling. When bidding closes, only the winner is named — losing bids stay private forever.</p>
-    <div class="demo-note">◆ Interactive demo — amounts are simulated in your browser. The live version encrypts them with Zama FHE on BSC testnet.</div>
+    <div class="demo-note">◆ Interactive demo — amounts below are simulated in your browser. The contract itself is live on BSC testnet; see the onchain panel.</div>
+  </section>
+
+  <section class="card" aria-label="Live contract" style="margin-top:22px">
+    <h2>Live on BNB Smart Chain testnet</h2>
+    <p class="sub">QuietBid contract, deployed and verified onchain. Read-only values below are fetched live from the chain — no wallet needed.</p>
+    <div class="sealed" style="margin-top:0">
+      <span>contract <a href="https://testnet.bscscan.com/address/0xF2FEae255257e2B4E97a10aF6913986F43D7a6C1" target="_blank" rel="noopener" style="color:#f2b23a">0xF2FEae255257e2B4E97a10aF6913986F43D7a6C1</a></span>
+      <span><a href="https://testnet.bscscan.com/tx/0x0b1e6555e8c07ce7f26dc7ee39eee063aae45abcb7b8eb31ef3375908d9bfe99" target="_blank" rel="noopener" style="color:#f2b23a">deployment tx ↗</a></span>
+    </div>
+    <p class="meta" id="chainStatus">Reading chain 97…</p>
+    <div id="chainJobs"></div>
+    <button class="btn-ghost" id="connectWallet">Connect wallet (BSC testnet, chain 97)</button>
+    <p class="hint" id="walletStatus">Optional. Connecting only shows your address and switches network — this page never asks for a seed phrase or private key, and sends no transaction.</p>
   </section>
 
   <div class="grid">
@@ -256,6 +269,71 @@
   });
 
   render();
+
+  // ---- Live contract (read-only) -------------------------------------------
+  // QuietBid on BSC testnet (chain 97). Selectors: jobCount() 0x4c5d8a0f,
+  // confidentialProtocolId() 0x8927b030, getJob(uint256) 0xbf22c457.
+  const CONTRACT = '0xF2FEae255257e2B4E97a10aF6913986F43D7a6C1';
+  const RPC_URL = 'https://bsc-testnet-dataseed.bnbchain.org';
+  const chainStatus = document.getElementById('chainStatus');
+  const chainJobs = document.getElementById('chainJobs');
+  async function ethCall(data){
+    const res = await fetch(RPC_URL, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({jsonrpc:'2.0', id:1, method:'eth_call', params:[{to:CONTRACT, data}, 'latest']})});
+    const json = await res.json();
+    if(json.error) throw new Error(json.error.message || 'RPC error');
+    return json.result;
+  }
+  const word = (hex,i)=>hex.slice(2+i*64, 2+(i+1)*64);
+  const asInt = hex=>Number(BigInt('0x'+hex));
+  function asString(hex, offsetWord){
+    const off = asInt(word(hex, offsetWord)) * 2;
+    const len = Number(BigInt('0x'+hex.slice(2+off, 2+off+64)));
+    const bytes = hex.slice(2+off+64, 2+off+64+len*2);
+    return new TextDecoder().decode(Uint8Array.from(bytes.match(/../g).map(b=>parseInt(b,16))));
+  }
+  const STATES = ['Open','Closed','Finalized','Paid','NoWinner'];
+  async function loadChain(){
+    try{
+      const [countHex, protoHex] = await Promise.all([ethCall('0x4c5d8a0f'), ethCall('0x8927b030')]);
+      const count = asInt(word(countHex,0));
+      const proto = asInt(word(protoHex,0));
+      chainStatus.textContent = `Chain 97 · confidentialProtocolId ${proto} · ${count} job${count===1?'':'s'} created onchain. Budgets and bids are ciphertext — only titles, deadlines and bid counts are readable.`;
+      const rows = [];
+      for(let id = count; id >= Math.max(1, count-4); id--){
+        const hex = await ethCall('0xbf22c457' + id.toString(16).padStart(64,'0'));
+        const title = asString(hex,1), category = asString(hex,2);
+        const deadline = new Date(asInt(word(hex,3))*1000).toLocaleDateString();
+        const state = STATES[asInt(word(hex,4))] || 'Unknown';
+        const bids = asInt(word(hex,5));
+        rows.push(`<article class="job"><div class="job-top"><h3>#${id} ${title}</h3><span class="tag">${category}</span></div>
+          <p class="meta">${state} · closes ${deadline} · ${bids} sealed bid${bids===1?'':'s'} · budget 🔒 · leading bid 🔒</p></article>`);
+      }
+      chainJobs.innerHTML = rows.join('') || '<p class="meta">No jobs onchain yet — the first sealed job will appear here, budget hidden.</p>';
+    }catch(e){
+      chainStatus.textContent = 'Could not reach BSC testnet RPC right now. Contract: ' + CONTRACT;
+    }
+  }
+  loadChain();
+
+  // ---- Wallet connect (optional, no transaction) ---------------------------
+  const walletStatus = document.getElementById('walletStatus');
+  document.getElementById('connectWallet').addEventListener('click', async ()=>{
+    if(!window.ethereum){ walletStatus.textContent = 'No wallet found in this browser. Open this page inside a wallet browser (e.g. Trust Wallet or MetaMask) to connect.'; return; }
+    try{
+      const accounts = await window.ethereum.request({method:'eth_requestAccounts'});
+      try{ await window.ethereum.request({method:'wallet_switchEthereumChain', params:[{chainId:'0x61'}]}); }
+      catch(e){
+        await window.ethereum.request({method:'wallet_addEthereumChain', params:[{
+          chainId:'0x61', chainName:'BNB Smart Chain Testnet',
+          nativeCurrency:{name:'tBNB', symbol:'tBNB', decimals:18},
+          rpcUrls:[RPC_URL], blockExplorerUrls:['https://testnet.bscscan.com']}]});
+      }
+      walletStatus.textContent = 'Connected: ' + accounts[0] + ' · BSC testnet (chain 97). No transaction was sent.';
+    }catch(e){
+      walletStatus.textContent = 'Connection not completed: ' + (e.message || e);
+    }
+  });
 </script>
 </body>
 </html>

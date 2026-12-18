@@ -48,8 +48,9 @@ applications. QuietBid hides **amounts**, not participation.
 contracts/QuietBid.sol          Core FHE contract (jobs, sealed bids, escrow)
 contracts/IConfidentialToken.sol Production ERC-7984 payment integration point
 test/QuietBid.ts                Hardhat tests on the local FHEVM mock
-frontend/index.html             Phone-first interactive demo (static, no build)
-scripts/deploy.ts               BSC testnet deploy script (prepared, not run)
+frontend/index.html             Phone-first demo + live read-only contract panel
+index.html (repo root)          Same page, served by GitHub Pages
+scripts/deploy.ts               BSC testnet deploy script
 ```
 
 - **Contract**: `QuietBid` inherits `ZamaMultiChainConfig` from
@@ -74,17 +75,18 @@ scripts/deploy.ts               BSC testnet deploy script (prepared, not run)
 
 ## Honest limits
 
-- **Not deployed.** Nothing in this build was deployed, registered, posted,
-  or paid for. BSC testnet deployment still needs Diana's approval, a
-  testnet wallet she controls, and faucet tBNB (see PLAN.md).
+- **Deployed on BSC testnet** (see Deployment proof below). Not yet
+  registered or submitted to HackQuest; no X post or video pitch yet.
 - **Escrow is mock credit**, not cUSDT. Production payment would hold an
   ERC-7984 confidential token and `confidentialTransfer` the winning amount;
   `IConfidentialToken.sol` records that surface. The BSC testnet cUSDT
   wrapper address must come from Zama's official registry/docs at deploy
   time — it is intentionally not guessed here.
-- **Frontend is a labelled demo.** Amounts are simulated in the browser;
-  wallet connection and relayer-SDK encryption (`@zama-fhe/sdk` `bscTestnet`
-  preset) are the next wiring step, after deployment.
+- **Frontend demo amounts are simulated** in the browser, clearly labelled.
+  The page also reads the live contract (job count, protocol id, public job
+  metadata) straight from BSC testnet RPC and can connect a wallet on
+  chain 97 (no transaction sent). Relayer-SDK encryption of real bids
+  (`@zama-fhe/sdk` `bscTestnet` preset) is the next wiring step.
 - **One bid per freelancer per job**, no bid updates, no dispute flow, no
   delivery/acceptance step before payment release. These are product gaps,
   not privacy gaps.
@@ -101,7 +103,7 @@ npx hardhat compile
 npx hardhat test
 ```
 
-Verified locally on 16 Dec 2026: **compile succeeds; 10/10 tests pass** on
+Verified locally on 16 Dec 2026 and re-run 18 Dec 2026: **compile succeeds; 10/10 tests pass** on
 the FHEVM mock, covering job creation with client-only budget decryption,
 lowest-eligible-bid wins, winning-amount ACL (client + winner only, losers
 and strangers rejected), losing bids readable only by their bidder,
@@ -113,27 +115,34 @@ Frontend demo: open `frontend/index.html` in any browser (no build step), or
 serve it with `npx serve frontend`. Screenshots:
 `frontend/screenshot-mobile.png`, `frontend/screenshot-desktop.png`.
 
-## BSC testnet deployment (still needed)
+## Deployment proof (BSC testnet, chain 97)
 
-1. Diana approves deployment and chooses the wallet (fresh testnet wallet;
-   key via secure entry only, never in chat or in this repo).
-2. Fund it with testnet tBNB from a BNB Chain faucet.
-3. `DEPLOYER_PRIVATE_KEY=… npx hardhat run scripts/deploy.ts --network bscTestnet`
-   (script refuses any network other than chain 97).
-4. Record contract address + BscScan testnet link; run a live end-to-end
-   flow (create job → 3 sealed bids → close → public-decrypt winner index →
-   finalize → user-decrypt winning amount) and save transaction hashes.
-5. Wire the frontend to the deployed contract with the Zama SDK
-   `bscTestnet` preset and host it as the app website.
+Deployed 18 Dec 2026 with Diana's approval, funded with free faucet tBNB
+sent by Diana herself to a throwaway testnet deployer (her main wallet was
+never used for deployment and no seed/private key was shared):
+
+- **Contract:** [`0xF2FEae255257e2B4E97a10aF6913986F43D7a6C1`](https://testnet.bscscan.com/address/0xF2FEae255257e2B4E97a10aF6913986F43D7a6C1)
+- **Deployment tx:** [`0x0b1e6555e8c07ce7f26dc7ee39eee063aae45abcb7b8eb31ef3375908d9bfe99`](https://testnet.bscscan.com/tx/0x0b1e6555e8c07ce7f26dc7ee39eee063aae45abcb7b8eb31ef3375908d9bfe99) (block 149198378, status success, no constructor arguments)
+- **confidentialProtocolId:** `10001` (read live from the contract)
+- **Live demo:** https://mimzy54.github.io/quietbid/ — shows the contract
+  address, explorer links, and live read-only chain values
+  (`jobCount`, `confidentialProtocolId`, public job metadata via `getJob`).
+- Verified after deployment: contract code present onchain (8,145 bytes),
+  chain id 97, receipt status success.
+
+Still to do before submission: a live end-to-end flow on testnet
+(create job → sealed bids → close → public-decrypt winner index →
+finalize → user-decrypt winning amount) with saved transaction hashes,
+using the Zama relayer SDK for encrypted inputs.
 
 ## Submission checklist (HackQuest, Zama track)
 
 - [ ] HackQuest registration (Diana's approval; solo entry to confirm)
-- [ ] Public codebase link (this repo, published with Diana's approval)
-- [ ] App website link (frontend wired to BSC testnet contract)
+- [x] Public codebase link — https://github.com/Mimzy54/quietbid
+- [x] App website link — https://mimzy54.github.io/quietbid/ (live contract panel)
 - [ ] X post introducing QuietBid (Diana approves exact words, posts herself)
 - [ ] Video pitch showing the live testnet flow with real transaction hashes
-- [ ] Contract address + BscScan testnet explorer link
+- [x] Contract address + BscScan testnet explorer link (above)
 - [ ] Transaction proof: job creation, sealed bids, close, finalize, payment
 - [ ] README privacy model (this file) — what is encrypted, what is public
 - [ ] Submit before **15 Jan 2027 23:59 UTC** (16 Jan 00:59 WAT)
@@ -145,13 +154,3 @@ product, or assets were reused. Only Zama tooling versions/patterns were
 inspected from that project (Hardhat + FHEVM mock test shape); this build
 uses newer pinned versions (`@fhevm/solidity@0.14.9`,
 `@fhevm/hardhat-plugin@0.13.0-1`) chosen for BSC testnet support.
-
-## Deploy (BSC Testnet)
-
-Open the deploy page in the Trust Wallet browser and sign it yourself:
-https://mimzy54.github.io/quietbid/deploy.html
-
-Testnet only, free tBNB gas, no constructor arguments. Never enter a seed
-phrase or private key anywhere — the page never asks for them.
-
-Demo: https://mimzy54.github.io/quietbid/
