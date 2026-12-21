@@ -88,8 +88,9 @@ live-flow-state.json            Job #2 transaction record
 - **Frontend demo amounts are simulated** in the browser, clearly labelled.
   The page also reads the live contract (job count, protocol id, public job
   metadata) straight from BSC testnet RPC and can connect a wallet on
-  chain 97 (no transaction sent). Relayer-SDK encryption of real bids
-  (`@zama-fhe/sdk` `bscTestnet` preset) is the next wiring step.
+  chain 97 (no transaction sent). Real encrypted bidding is wired in the page via `@zama-fhe/sdk`
+  `bscTestnet` preset + wallet `submitBid` (tested headless, no tx sent;
+  needs an open onchain job + tBNB). Demo cards remain simulated.
 - **One bid per freelancer per job**, no bid updates, no dispute flow, no
   delivery/acceptance step before payment release. These are product gaps,
   not privacy gaps.

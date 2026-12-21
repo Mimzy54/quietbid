@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>QuietBid — sealed bids for freelance work</title>
+<title>QuietBid — sealed bids for freelance work (real testnet bids)</title>
+<!-- v2: real encrypted bids via @zama-fhe/sdk CDN ESM (importmap below),
+     bscTestnet preset, web({offloadEncrypt:false}), runtime singleThread
+     (GitHub Pages cannot set COOP/COEP, and a cross-origin CDN worker
+     cannot spawn). SDK modules load lazily on the bid button click. -->
+<script type="importmap">
+{"imports":{"@fhevm/sdk/actions/base":"https://cdn.jsdelivr.net/npm/@fhevm/sdk@0.13.9/_esm/core/actions/base/index.js","@fhevm/sdk/viem":"https://cdn.jsdelivr.net/npm/@fhevm/sdk@0.13.9/_esm/viem/index.js","@fhevm/sdk/viem/cleartext":"https://cdn.jsdelivr.net/npm/@fhevm/sdk@0.13.9/_esm/viem/cleartext/index.js","@noble/curves/secp256k1.js":"https://cdn.jsdelivr.net/npm/@noble/curves@2.0.1/secp256k1.js","@noble/hashes/sha2.js":"https://cdn.jsdelivr.net/npm/@noble/hashes@2.0.1/sha2.js","@noble/hashes/sha3.js":"https://cdn.jsdelivr.net/npm/@noble/hashes@2.0.1/sha3.js","@noble/hashes/utils.js":"https://cdn.jsdelivr.net/npm/@noble/hashes@2.0.1/utils.js","@zama-fhe/sdk":"https://cdn.jsdelivr.net/npm/@zama-fhe/sdk@3.9.2/dist/esm/index.js","@zama-fhe/sdk/chains":"https://cdn.jsdelivr.net/npm/@zama-fhe/sdk@3.9.2/dist/esm/chains/index.js","@zama-fhe/sdk/viem":"https://cdn.jsdelivr.net/npm/@zama-fhe/sdk@3.9.2/dist/esm/viem/index.js","@zama-fhe/sdk/web":"https://cdn.jsdelivr.net/npm/@zama-fhe/sdk@3.9.2/dist/esm/web/index.js","viem":"https://cdn.jsdelivr.net/npm/viem@2.58.14/+esm","viem/accounts":"https://cdn.jsdelivr.net/npm/viem@2.58.14/accounts/+esm","wasm-feature-detect":"https://cdn.jsdelivr.net/npm/wasm-feature-detect@1.10.1/dist/esm/index.js","zod/mini":"https://cdn.jsdelivr.net/npm/zod@4.6.7/mini/index.js"}}
+</script>
 <meta name="description" content="Post a job with a hidden budget. Freelancers bid in secret. The best price wins, and losing bids stay private forever. Built on Zama FHE, BNB Smart Chain testnet." />
 <style>
   :root{
@@ -95,7 +102,7 @@
     <div class="kicker">Sealed bids for freelance work</div>
     <h1>Nobody sees your price. <em>The best price still wins.</em></h1>
     <p class="lede">Post a job with a budget only you can read. Freelancers bid under encryption, so nobody can undercut by a dollar or price against your ceiling. When bidding closes, only the winner is named — losing bids stay private forever.</p>
-    <div class="demo-note">◆ Interactive demo — amounts below are simulated in your browser. The contract itself is live on BSC testnet; see the onchain panel.</div>
+    <div class="demo-note">◆ Two parts: the job cards below are an interactive demo (simulated amounts). The onchain panel is real — connect a wallet there to place an actual encrypted bid on BSC testnet.</div>
   </section>
 
   <section class="card" aria-label="Live contract" style="margin-top:22px">
@@ -108,7 +115,19 @@
     <p class="meta" id="chainStatus">Reading chain 97…</p>
     <div id="chainJobs"></div>
     <button class="btn-ghost" id="connectWallet">Connect wallet (BSC testnet, chain 97)</button>
-    <p class="hint" id="walletStatus">Optional. Connecting only shows your address and switches network — this page never asks for a seed phrase or private key, and sends no transaction.</p>
+    <p class="hint" id="walletStatus">Connecting only shows your address and switches network — this page never asks for a seed phrase or private key. No transaction is sent until you press the sealed-bid button below and confirm in your wallet.</p>
+    <div id="realBid" style="margin-top:18px;border-top:1.5px dashed var(--line);padding-top:6px">
+      <label for="realJob">Real sealed bid — choose an open onchain job</label>
+      <select id="realJob"><option value="">Loading onchain jobs…</option></select>
+      <label for="realAmount">Your bid (whole USD units, encrypted)</label>
+      <div class="secret">
+        <input id="realAmount" type="number" min="1" step="1" placeholder="e.g. 375" inputmode="numeric" />
+        <span>🔒</span>
+      </div>
+      <p class="hint">Testnet only: you pay a small amount of free tBNB gas, one bid per wallet per job, and you cannot bid on your own job. Encryption runs on this device and can take about a minute — keep this page open. Your amount is encrypted before it leaves the browser; only ciphertext and a proof go onchain.</p>
+      <button class="btn-teal" id="submitRealBid">Encrypt &amp; submit sealed bid</button>
+      <p class="hint" id="realBidStatus" role="status"></p>
+    </div>
   </section>
 
   <section class="card" aria-label="Job 2 proof" style="margin-top:22px">
@@ -190,7 +209,7 @@
     </div>
   </section>
 
-  <footer>QuietBid · BNB Privacy Hackathon, Zama track · Testnet demo — no real funds, no real bids.</footer>
+  <footer>QuietBid · BNB Privacy Hackathon, Zama track · BSC testnet — demo cards are simulated; bids from the onchain panel are real encrypted testnet transactions. No real funds.</footer>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -310,16 +329,20 @@
       const proto = asInt(word(protoHex,0));
       chainStatus.textContent = `Chain 97 · confidentialProtocolId ${proto} · ${count} job${count===1?'':'s'} created onchain. Budgets and bids are ciphertext — only titles, deadlines and bid counts are readable.`;
       const rows = [];
-      for(let id = count; id >= Math.max(1, count-4); id--){
+      window.__qbJobs = [];
+      for(let id = count; id >= 1; id--){
         const hex = await ethCall('0xbf22c457' + id.toString(16).padStart(64,'0'));
         const title = asString(hex,1), category = asString(hex,2);
         const deadline = new Date(asInt(word(hex,3))*1000).toLocaleDateString();
         const state = STATES[asInt(word(hex,4))] || 'Unknown';
         const bids = asInt(word(hex,5));
-        rows.push(`<article class="job"><div class="job-top"><h3>#${id} ${title}</h3><span class="tag">${category}</span></div>
+        window.__qbJobs.push({id, title, category, state, deadlineTs: asInt(word(hex,3)), bids,
+          client: '0x' + word(hex,0).slice(24)});
+        if(rows.length < 5) rows.push(`<article class="job"><div class="job-top"><h3>#${id} ${title}</h3><span class="tag">${category}</span></div>
           <p class="meta">${state} · closes ${deadline} · ${bids} sealed bid${bids===1?'':'s'} · budget 🔒 · leading bid 🔒</p></article>`);
       }
       chainJobs.innerHTML = rows.join('') || '<p class="meta">No jobs onchain yet — the first sealed job will appear here, budget hidden.</p>';
+      if(window.__qbJobsReady) window.__qbJobsReady(window.__qbJobs);
     }catch(e){
       chainStatus.textContent = 'Could not reach BSC testnet RPC right now. Contract: ' + CONTRACT;
     }
@@ -339,9 +362,111 @@
           nativeCurrency:{name:'tBNB', symbol:'tBNB', decimals:18},
           rpcUrls:[RPC_URL], blockExplorerUrls:['https://testnet.bscscan.com']}]});
       }
+      window.__qbAccount = accounts[0];
       walletStatus.textContent = 'Connected: ' + accounts[0] + ' · BSC testnet (chain 97). No transaction was sent.';
     }catch(e){
       walletStatus.textContent = 'Connection not completed: ' + (e.message || e);
+    }
+  });
+</script>
+
+<script type="module">
+  // ---- Real encrypted bid (v2) ---------------------------------------------
+  // @zama-fhe/sdk 3.9.2 via CDN ESM importmap (see <head>), bscTestnet preset
+  // (relayer https://relayer.testnet.zama.org, no API key on testnet),
+  // web({offloadEncrypt:false}) + runtime:{singleThread:true}: GitHub Pages
+  // cannot send COOP/COEP headers (no SharedArrayBuffer) and a Worker cannot
+  // spawn from a cross-origin CDN URL, so encryption runs inline, single
+  // thread. Verified headless 21 Dec 2026: encrypt ~57s, 230-byte input proof.
+  const CONTRACT = '0xF2FEae255257e2B4E97a10aF6913986F43D7a6C1';
+  const RPC_URL = 'https://bsc-testnet-dataseed.bnbchain.org';
+  const ABI = [
+    {type:'function', name:'submitBid', stateMutability:'nonpayable',
+     inputs:[{name:'jobId',type:'uint256'},{name:'encBid',type:'bytes32'},{name:'inputProof',type:'bytes'}], outputs:[]},
+    {type:'function', name:'hasBid', stateMutability:'view',
+     inputs:[{name:'jobId',type:'uint256'},{name:'bidder',type:'address'}], outputs:[{type:'bool'}]},
+    {type:'function', name:'getJob', stateMutability:'view',
+     inputs:[{name:'jobId',type:'uint256'}],
+     outputs:[{type:'address'},{type:'string'},{type:'string'},{type:'uint64'},{type:'uint8'},{type:'uint256'},{type:'address'}]},
+  ];
+  const sel = document.getElementById('realJob');
+  const amountEl = document.getElementById('realAmount');
+  const btn = document.getElementById('submitRealBid');
+  const status = document.getElementById('realBidStatus');
+  const say = m => { status.textContent = m; };
+
+  function fillJobs(jobs){
+    const now = Math.floor(Date.now()/1000);
+    const open = (jobs||[]).filter(j => j.state === 'Open' && j.deadlineTs > now);
+    sel.replaceChildren();
+    if(!open.length){ sel.add(new Option('No open onchain job right now', '')); return; }
+    for(const j of open) sel.add(new Option(
+      `#${j.id} ${j.title} — ${j.bids} sealed bid${j.bids===1?'':'s'}, closes ${new Date(j.deadlineTs*1000).toLocaleDateString()}`, String(j.id)));
+  }
+  window.__qbJobsReady = fillJobs;
+  if(window.__qbJobs) fillJobs(window.__qbJobs);
+
+  let sdkCache = null;
+  btn.addEventListener('click', async () => {
+    let account = window.__qbAccount;
+    if(window.ethereum){ try{ const a = await window.ethereum.request({method:'eth_accounts'}); if(a && a[0]) account = window.__qbAccount = a[0]; }catch(e){} }
+    if(!window.ethereum){ say('No wallet found. Open this page inside a wallet browser (e.g. Trust Wallet or MetaMask).'); return; }
+    if(!account){ say('Connect your wallet first (button above).'); return; }
+    const jobId = sel.value;
+    if(!jobId){ say('Choose an open onchain job first.'); return; }
+    const amount = amountEl.value.trim();
+    if(!/^\d+$/.test(amount) || BigInt(amount) === 0n){ say('Enter a whole-number bid above zero.'); return; }
+    btn.disabled = true;
+    try{
+      say('Loading the Zama encryption SDK…');
+      const [{ZamaSDK}, {createConfig}, {web}, {bscTestnet}, viem] = await Promise.all([
+        import('@zama-fhe/sdk'), import('@zama-fhe/sdk/viem'), import('@zama-fhe/sdk/web'),
+        import('@zama-fhe/sdk/chains'), import('viem'),
+      ]);
+      const chain = viem.defineChain({id:97, name:'BNB Smart Chain Testnet',
+        nativeCurrency:{name:'tBNB', symbol:'tBNB', decimals:18},
+        rpcUrls:{default:{http:[RPC_URL]}}});
+      const publicClient = viem.createPublicClient({chain, transport:viem.http()});
+      const walletClient = viem.createWalletClient({account, chain, transport:viem.custom(window.ethereum)});
+
+      // Preflight reads: fail in plain words before any encryption or signing.
+      const job = await publicClient.readContract({address:CONTRACT, abi:ABI, functionName:'getJob', args:[BigInt(jobId)]});
+      if(Number(job[4]) !== 0) throw new Error('That job is no longer open.');
+      if(Number(job[3]) <= Math.floor(Date.now()/1000)) throw new Error('Bidding on that job has closed.');
+      if(job[0].toLowerCase() === account.toLowerCase()) throw new Error('You posted this job, so your wallet cannot bid on it. Use a different wallet.');
+      const already = await publicClient.readContract({address:CONTRACT, abi:ABI, functionName:'hasBid', args:[BigInt(jobId), account]});
+      if(already) throw new Error('This wallet has already bid on that job (one sealed bid per wallet).');
+      const balance = await publicClient.getBalance({address:account});
+      if(balance === 0n) throw new Error('This wallet has no tBNB for gas. Get free testnet tBNB from the BNB Chain faucet first.');
+
+      if(!sdkCache || sdkCache.account !== account){
+        sdkCache = {account, sdk: new ZamaSDK(createConfig({
+          chains:[{...bscTestnet, network:RPC_URL}],
+          publicClient, walletClient,
+          relayers:{[bscTestnet.id]: web({offloadEncrypt:false})},
+          runtime:{singleThread:true},
+        }))};
+      }
+      say('Encrypting your bid on this device — this can take about a minute. Keep this page open…');
+      const {encryptedValues, inputProof} = await sdkCache.sdk.encrypt({
+        values:[{value:BigInt(amount), type:'euint64'}],
+        contractAddress:CONTRACT, userAddress:account,
+      });
+      say('Bid sealed. Confirm the transaction in your wallet…');
+      const hash = await walletClient.writeContract({address:CONTRACT, abi:ABI,
+        functionName:'submitBid', args:[BigInt(jobId), encryptedValues[0], inputProof],
+        account, chain});
+      status.innerHTML = 'Submitted: <a href="https://testnet.bscscan.com/tx/' + hash +
+        '" target="_blank" rel="noopener">' + hash.slice(0,18) + '…</a> — waiting for confirmation…';
+      const receipt = await publicClient.waitForTransactionReceipt({hash});
+      if(receipt.status !== 'success') throw new Error('Transaction reverted onchain. Your bid was not recorded.');
+      status.innerHTML = '✓ Sealed bid recorded on job #' + jobId + '. Nobody can see your amount. ' +
+        '<a href="https://testnet.bscscan.com/tx/' + hash + '" target="_blank" rel="noopener">View transaction ↗</a>';
+      amountEl.value = '';
+    }catch(e){
+      say('Not submitted: ' + (e && e.shortMessage || e && e.message || e));
+    }finally{
+      btn.disabled = false;
     }
   });
 </script>
