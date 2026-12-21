@@ -51,6 +51,8 @@ test/QuietBid.ts                Hardhat tests on the local FHEVM mock
 frontend/index.html             Phone-first demo + live read-only contract panel
 index.html (repo root)          Same page, served by GitHub Pages
 scripts/deploy.ts               BSC testnet deploy script
+scripts/live-flow.ts            Relayer-SDK live end-to-end flow (Job #2)
+live-flow-state.json            Job #2 transaction record
 ```
 
 - **Contract**: `QuietBid` inherits `ZamaMultiChainConfig` from
@@ -75,8 +77,9 @@ scripts/deploy.ts               BSC testnet deploy script
 
 ## Honest limits
 
-- **Deployed on BSC testnet** (see Deployment proof below). Not yet
-  registered or submitted to HackQuest; no X post or video pitch yet.
+- **Deployed on BSC testnet and live flow completed** (Job #2, 21 Dec 2026,
+  see proof below). Registered on HackQuest 21 Dec; project submission,
+  X post and final video upload still pending Diana's approval.
 - **Escrow is mock credit**, not cUSDT. Production payment would hold an
   ERC-7984 confidential token and `confidentialTransfer` the winning amount;
   `IConfidentialToken.sol` records that surface. The BSC testnet cUSDT
@@ -130,21 +133,38 @@ never used for deployment and no seed/private key was shared):
 - Verified after deployment: contract code present onchain (8,145 bytes),
   chain id 97, receipt status success.
 
-Still to do before submission: a live end-to-end flow on testnet
-(create job → sealed bids → close → public-decrypt winner index →
-finalize → user-decrypt winning amount) with saved transaction hashes,
-using the Zama relayer SDK for encrypted inputs.
+## Live end-to-end proof — Job #2 (21 Dec 2026)
+
+Real encrypted flow on BSC testnet via the Zama relayer SDK
+(`scripts/live-flow.ts`): sealed budget **500**, sealed bids **420 / 350 /
+900** (900 over budget, silently ineligible), winner **Ben at 350**,
+winning amount decrypted by client + winner only, losing bidder rejected,
+job state **Paid**. Escrow released is **encrypted mock credit — no real
+token moved**; production swaps in a confidential token (cUSDT).
+
+| Step | Transaction |
+| --- | --- |
+| createJob (sealed budget 500) | [`0x79f087a9…3c3c`](https://testnet.bscscan.com/tx/0x79f087a904554ee637bf856eb44eb71166e9b9b2a1a8c72e2a4dee7b126d3c3c) |
+| fundEscrow (sealed 500 mock credit) | [`0x065ad654…6a56`](https://testnet.bscscan.com/tx/0x065ad6548dc89634d8d8827be48f57f1ac11ebae5b5cc5e8fd00e59ecb656a56) |
+| sealed bid 420 | [`0x6ebf7964…fe95`](https://testnet.bscscan.com/tx/0x6ebf79641b40e79585df43812a535b91a88d732e0427ae4a21a15e29d63dfe95) |
+| sealed bid 350 (winner) | [`0x358f8802…5549`](https://testnet.bscscan.com/tx/0x358f8802131029071e4f1ee7d576df4ec3fdeecc8a991bd3d750f608fc45549c) |
+| sealed bid 900 (over budget) | [`0x2295a3fb…abd7`](https://testnet.bscscan.com/tx/0x2295a3fb268c95a0888340d2acba4e70494902ba34745ddeac2df57c2842abd7) |
+| closeJob | [`0x92332383…2a4fa`](https://testnet.bscscan.com/tx/0x923323838e9b450eba9059b350b3c0ba669cf8d948454f8f998f244d8072a4fa) |
+| finalizeWinner | [`0xd2dec69c…ec2`](https://testnet.bscscan.com/tx/0xd2dec69c3c0e79069604b465c118ca4cb7d413fbe3f87938db15e826d3716ec2) |
+| releasePayment (mock credit) | [`0x89f231f6…dabe167`](https://testnet.bscscan.com/tx/0x89f231f62bcbfb236ff187f3015c419a6f3ce545a7054aada41d2e317dabe167) |
+
+Full record: `live-flow-state.json`.
 
 ## Submission checklist (HackQuest, Zama track)
 
-- [ ] HackQuest registration (Diana's approval; solo entry to confirm)
+- [x] HackQuest registration (Diana registered 21 Dec 2026)
 - [x] Public codebase link — https://github.com/Mimzy54/quietbid
 - [x] App website link — https://mimzy54.github.io/quietbid/ (live contract panel)
 - [ ] X post introducing QuietBid (Diana approves exact words, posts herself)
 - [ ] Video pitch showing the live testnet flow with real transaction hashes
 - [x] Contract address + BscScan testnet explorer link (above)
-- [ ] Transaction proof: job creation, sealed bids, close, finalize, payment
-- [ ] README privacy model (this file) — what is encrypted, what is public
+- [x] Transaction proof: Job #2 table above
+- [x] README privacy model (this file) — what is encrypted, what is public
 - [ ] Submit before **15 Jan 2027 23:59 UTC** (16 Jan 00:59 WAT)
 
 ## Tooling reuse disclosure

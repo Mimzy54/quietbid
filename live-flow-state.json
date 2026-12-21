@@ -1,0 +1,42 @@
+{
+  "contract": "0xF2FEae255257e2B4E97a10aF6913986F43D7a6C1",
+  "client": "0x06488A25aC1CC7567236b664c5abc8F980096174",
+  "bidders": [
+    {
+      "name": "Ada",
+      "address": "0x79C6747D7214B9fE7412DA7dB4eAd6F4eDC39fFC",
+      "bid": "420"
+    },
+    {
+      "name": "Ben",
+      "address": "0x0a8dba20d065A9299827D7f0e1D566669CcaF863",
+      "bid": "350"
+    },
+    {
+      "name": "Cy (over the sealed 500 budget)",
+      "address": "0xA2BbB94E1b9485e055025DC91c28F2E04Cf7A446",
+      "bid": "900"
+    }
+  ],
+  "budget": "500",
+  "txs": {
+    "fund Ada": "0x490eeda183866f37c641cd8053583f3c8e5b1a031813bdb59e2877fa813cd5ff",
+    "fund Ben": "0x5413bf6e62f2b148bb6be362437d6589be9a058fb09b4ffe95f9974e96fd4ebb",
+    "fund Cy (over the sealed 500 budget)": "0x9e920d86a97a1dea710069a1d15eb38968b755a14abe309aa9081b34e929e54f",
+    "createJob (sealed budget 500)": "0x79f087a904554ee637bf856eb44eb71166e9b9b2a1a8c72e2a4dee7b126d3c3c",
+    "fundEscrow (sealed 500)": "0x065ad6548dc89634d8d8827be48f57f1ac11ebae5b5cc5e8fd00e59ecb656a56",
+    "sealed bid Ada": "0x6ebf79641b40e79585df43812a535b91a88d732e0427ae4a21a15e29d63dfe95",
+    "sealed bid Ben": "0x358f8802131029071e4f1ee7d576df4ec3fdeecc8a991bd3d750f608fc45549c",
+    "sealed bid Cy (over the sealed 500 budget)": "0x2295a3fb268c95a0888340d2acba4e70494902ba34745ddeac2df57c2842abd7",
+    "closeJob": "0x923323838e9b450eba9059b350b3c0ba669cf8d948454f8f998f244d8072a4fa",
+    "finalizeWinner": "0xd2dec69c3c0e79069604b465c118ca4cb7d413fbe3f87938db15e826d3716ec2",
+    "releasePayment": "0x89f231f62bcbfb236ff187f3015c419a6f3ce545a7054aada41d2e317dabe167"
+  },
+  "jobId": "2",
+  "result": {
+    "winner": "Ben",
+    "winnerAddress": "0x0a8dba20d065A9299827D7f0e1D566669CcaF863",
+    "winningAmount": "350",
+    "finalState": 3
+  }
+}
