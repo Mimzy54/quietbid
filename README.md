@@ -78,8 +78,10 @@ live-flow-state.json            Job #2 transaction record
 ## Honest limits
 
 - **Deployed on BSC testnet and live flow completed** (Job #2, 21 Dec 2026,
-  see proof below). Registered on HackQuest 21 Dec; project submission,
-  X post and final video upload still pending Diana's approval.
+  see proof below). Registered on HackQuest 21 Dec. X thread with the
+  3-minute video pitch posted 22 Dec 2026:
+  https://x.com/Mimichristoff/status/2135266254998864000
+  HackQuest project submission still to do before the deadline.
 - **Escrow is mock credit**, not cUSDT. Production payment would hold an
   ERC-7984 confidential token and `confidentialTransfer` the winning amount;
   `IConfidentialToken.sol` records that surface. The BSC testnet cUSDT
@@ -161,8 +163,10 @@ Full record: `live-flow-state.json`.
 - [x] HackQuest registration (Diana registered 21 Dec 2026)
 - [x] Public codebase link — https://github.com/Mimzy54/quietbid
 - [x] App website link — https://mimzy54.github.io/quietbid/ (live contract panel)
-- [ ] X post introducing QuietBid (Diana approves exact words, posts herself)
-- [ ] Video pitch showing the live testnet flow with real transaction hashes
+- [x] X post introducing QuietBid — thread posted 22 Dec 2026:
+  https://x.com/Mimichristoff/status/2135266254998864000
+- [x] Video pitch (2:59, live app walkthrough + Job #2 transaction hashes)
+  — attached to the X thread above
 - [x] Contract address + BscScan testnet explorer link (above)
 - [x] Transaction proof: Job #2 table above
 - [x] README privacy model (this file) — what is encrypted, what is public
