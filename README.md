@@ -81,7 +81,7 @@ live-flow-state.json            Job #2 transaction record
   see proof below). Registered on HackQuest 21 Dec. X thread with the
   3-minute video pitch posted 22 Dec 2026:
   https://x.com/Mimichristoff/status/2135266254998864000
-  HackQuest project submission still to do before the deadline.
+  Submitted on HackQuest 24 Dec 2026: https://www.hackquest.io/projects/QuietBid
 - **Escrow is mock credit**, not cUSDT. Production payment would hold an
   ERC-7984 confidential token and `confidentialTransfer` the winning amount;
   `IConfidentialToken.sol` records that surface. The BSC testnet cUSDT
@@ -170,7 +170,7 @@ Full record: `live-flow-state.json`.
 - [x] Contract address + BscScan testnet explorer link (above)
 - [x] Transaction proof: Job #2 table above
 - [x] README privacy model (this file) — what is encrypted, what is public
-- [ ] Submit before **15 Jan 2027 23:59 UTC** (16 Jan 00:59 WAT)
+- [x] Submitted on HackQuest 24 Dec 2026 — https://www.hackquest.io/projects/QuietBid
 
 ## Tooling reuse disclosure
 
